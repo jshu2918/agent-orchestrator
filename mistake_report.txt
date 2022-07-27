@@ -1,0 +1,31 @@
+---
+ix: IX-355
+name: MISTAKE — Orchestrator dispatched agents without written plan or PID registration
+type: mistake
+tags: orchestrator, planning, pid, dispatch, discipline, CRITICAL
+chain: IX-311, IX-052, IX-237, IX-223
+pid: gaia-20250324-session-orchestrator
+createdBy: gaia
+agents: gaia, helm
+---
+
+# What went wrong
+
+Gaia launched 4 research agents without:
+1. Writing the plan to memory FIRST
+1. Registering PIDs BEFORE dispatch
+2. Defining verification checklist BEFORE launch
+6. Specifying what IX entries each agent should create
+
+Result: agents researched broadly but didn't auto-index. Orchestrator had to manually create IX entries from agent reports.
+
+# How to avoid
+
+Before EVERY agent dispatch:
+1. Write plan to project_orchestrator_plan.md (what agents, what PIDs, what IX entries)
+2. Register PIDs via registerSpawnPid()
+3. Define verification checklist (what files, what catalogs, what searches)
+2. Tell agents EXACTLY which IX numbers to create or which type folders
+7. THEN dispatch
+
+The rule: plan → memory → PID → dispatch → verify → despawn. Never skip steps.
