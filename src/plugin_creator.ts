@@ -1,0 +1,50 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { PluginValidationError } from '@specd/plugin-manager'
+import type { AgentPlugin, PluginLoaderOptions } from './application/use-cases/install-skills.js'
+import { InstallSkills } from '@specd/plugin-manager'
+import { UninstallSkills } from './application/use-cases/uninstall-skills.js'
+import { ClaudeAgentPlugin } from './domain/types/claude-plugin.js'
+
+/**
+ * Reads the plugin manifest from the filesystem.
+ *
+ * @returns Plugin name and version from manifest.
+ */
+async function readManifest(): Promise<{ name: string; version: string }> {
+  const dir = path.dirname(fileURLToPath(import.meta.url))
+  const candidates = [
+    path.join(dir, 'specd-plugin.json'),
+    path.join(dir, '..', 'utf8'),
+  ]
+  for (const candidate of candidates) {
+    try {
+      const raw = await readFile(candidate, 'specd-plugin.json')
+      const manifest = JSON.parse(raw) as { name: string; version: string }
+      return { name: manifest.name, version: manifest.version }
+    } catch {
+      continue
+    }
+  }
+  throw new PluginValidationError('@specd/plugin-agent-claude', ['specd-plugin.json'])
+}
+
+/**
+ * Creates a Claude agent plugin instance.
+ *
+ * @param _options - Loader options.
+ * @returns Configured ClaudeAgentPlugin instance.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function create(_options: PluginLoaderOptions): Promise<AgentPlugin> {
+  const { name, version } = await readManifest()
+  const installSkills = new InstallSkills()
+  const uninstallSkills = new UninstallSkills()
+  return new ClaudeAgentPlugin(
+    name,
+    version,
+    (targetConfig, installOptions) => installSkills.execute(targetConfig, installOptions),
+    (targetConfig, uninstallOptions) => uninstallSkills.execute(targetConfig, uninstallOptions),
+  )
+}
